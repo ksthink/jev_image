@@ -80,26 +80,96 @@ export const PRESETS = {
   "shiba-bread": [["shiba", "시바견", "A Shiba Inu, a real live dog"], ["bread", "식빵", "Bread, baked food"]],
 };
 
+// 2차: 건강 상태
+export const HEALTH = [
+  ["healthy", "건강해 보임", "Leaves, stems and flowers look normal with no visible damage"],
+  ["problem", "이상 증상 있음", "Visible spots, powder, mold, discoloration, pests, holes, wilting or distortion that suggests disease, pests or poor growing conditions"],
+  ["aging", "자연스럽게 시드는 중", "Only the flower is fading naturally at the end of its bloom, the rest looks normal"],
+  ["unclear", "사진으로는 판단 불가", "The photos are too blurry, too distant or do not show enough of the plant to judge its health"],
+];
+
+// 3차: 의심되는 원인. 네 번째 값은 사용자가 직접 확인할 점이다.
+export const CAUSES = [
+  ["powdery mildew", "흰가루병", "White flour-like coating on leaves, stems or buds", "흰 가루가 손가락으로 문지르면 묻어나는지 보세요."],
+  ["black spot or leaf spot", "검은무늬병·점무늬병", "Distinct round black or brown spots on leaves, often with yellow around them", "반점 주변이 노랗게 변하고 아래쪽 잎부터 떨어지는지 보세요."],
+  ["rust", "녹병", "Orange or rusty brown raised powdery pustules, mostly on leaf undersides", "잎 뒷면에 주황색 가루 돌기가 있는지 보세요."],
+  ["gray mold (botrytis)", "잿빛곰팡이병", "Gray fuzzy mold or water-soaked brown rot on petals, buds or leaves", "꽃잎이나 봉오리에 회색 솜털 같은 곰팡이가 있는지 보세요."],
+  ["downy mildew", "노균병", "Angular yellow patches on the upper leaf with grayish fuzz underneath", "잎 앞면의 노란 얼룩 뒤쪽에 회색 곰팡이가 있는지 보세요."],
+  ["virus", "바이러스병", "Mottled light and dark mosaic pattern, streaked petals or distorted leaves", "새잎에도 얼룩무늬나 뒤틀림이 이어지는지 보세요."],
+  ["overwatering or root rot", "과습·뿌리썩음", "Wilting with soft yellow lower leaves, dark mushy stem base or wet soil", "흙이 젖어 있는데도 처지는지, 줄기 밑동이 무른지 보세요."],
+  ["underwatering", "물 부족", "Drooping with dry crisp brown leaf edges or dry soil", "흙 속 2~3cm까지 말라 있는지 손가락으로 확인하세요."],
+  ["nutrient deficiency", "영양 부족", "Even paling or yellowing between green veins without spots or mold", "잎맥은 초록인데 사이만 노란지 보세요."],
+  ["sun or heat scorch", "햇볕·열 피해", "Bleached or brown dry patches on the parts most exposed to sun", "햇볕을 직접 받는 쪽만 탔는지 보세요."],
+  ["aphids or scale insects", "진딧물·깍지벌레", "Clusters of small insects or bumps on shoots, buds or stems, sticky residue", "새순과 봉오리, 잎 뒷면에 작은 벌레나 끈적임이 있는지 보세요."],
+  ["spider mites", "응애", "Fine pale dots all over the leaf, sometimes thin webbing", "잎 뒷면에 거미줄이나 움직이는 작은 점이 있는지 보세요."],
+  ["chewing insects", "벌레가 갉아먹음", "Holes or ragged bitten edges in leaves or petals", "잎 뒷면과 흙 표면에 애벌레나 달팽이가 있는지 보세요."],
+  ["unclear", "원인 판단 불가", "The photos do not show clear evidence for any other option", "증상이 있는 부분을 가까이서 밝게 다시 찍어 보세요."],
+];
+
+const criteria = (options) => Object.fromEntries(options.map(([name, , description]) => [name, description]));
+const asset = (image) => ({ type: "image", format: "jpg", data_base64: image });
+
 export function buildRequest(preset, options, image) {
-  const fits = preset === "animal" ? "Is there an animal in `photo`?"
-    : preset === "flower" ? "Is there a real flower or flowering plant in `photo`?"
+  const fits = preset === "animal"
+    ? "Is there an animal in `photo`?"
     : "Does at least one of the listed options describe `photo`? Options: " +
       JSON.stringify(options.map(([name, , description]) => ({ name, description })));
   return {
     model: MODEL,
     state: { photo: "upload-photo-1" },
-    assets: { "upload-photo-1": { type: "image", format: "jpg", data_base64: image } },
+    assets: { "upload-photo-1": asset(image) },
     questions: {
       fits: { type: "noul", instructions: fits },
-      pick: {
+      pick: { type: "choice", instructions: "Which option best describes the main subject of `photo`?", criteria: criteria(options) },
+    },
+  };
+}
+
+// photos: { flower, leaf, whole } 중 있는 것만. 세 장은 모든 단계에 똑같이 쓴다.
+function plantState(photos) {
+  const state = {};
+  const assets = {};
+  for (const part of ["flower", "leaf", "whole"]) {
+    if (!photos[part]) continue;
+    const ref = `upload-plant-${part}-1`;
+    state[`${part}_photo`] = ref;
+    assets[ref] = asset(photos[part]);
+  }
+  return { state, assets };
+}
+export function buildPlantRequest(photos) {
+  return {
+    model: MODEL,
+    ...plantState(photos),
+    questions: {
+      fits: { type: "noul", instructions: "Is there a real flower or flowering plant in `flower_photo`?" },
+      pick: { type: "choice", instructions: "The photos show one plant. Which flower is it?", criteria: criteria(PRESETS.flower) },
+      health: { type: "choice", instructions: "The photos show one plant. What is its visible health condition?", criteria: criteria(HEALTH) },
+    },
+  };
+}
+export function buildCauseRequest(photos, flower) {
+  const { state, assets } = plantState(photos);
+  if (flower) state.flower_name = flower;
+  return {
+    model: MODEL,
+    state,
+    assets,
+    questions: {
+      cause: {
         type: "choice",
-        instructions: preset === "flower"
-          ? "Which flower is the main subject of `photo`?"
-          : "Which option best describes the main subject of `photo`?",
-        criteria: Object.fromEntries(options.map(([name, , description]) => [name, description])),
+        instructions: "The photos show one plant with a visible problem. Which cause best matches the visible symptoms?",
+        criteria: criteria(CAUSES),
       },
     },
   };
+}
+
+// 확률이 높은 순서로 [{ id, name, p, tip }]
+export function rank(answer, options) {
+  return options
+    .map(([id, name, , tip]) => ({ id, name, tip, p: answer.probabilities[id] ?? 0 }))
+    .sort((a, b) => b.p - a.p);
 }
 
 function reason(status, detail) {
@@ -128,15 +198,13 @@ export async function judge(key, body, fetcher = fetch) {
     const detail = data?.detail ?? data?.error?.message ?? data?.error ?? "";
     throw new Error(reason(res.status, (typeof detail === "string" ? detail : JSON.stringify(detail)).slice(0, 200)));
   }
-  const { fits, pick } = data?.answers ?? {};
-  if (fits?.type === "refusal" || pick?.type === "refusal") throw new Error("Jev가 이 사진의 판정을 거절했습니다.");
-  if (typeof fits?.noul !== "number" || !pick?.probabilities) throw new Error("Jev의 응답에 확률이 없습니다. 다시 시도해 주세요.");
-  return {
-    model: data.model,
-    fits: fits.noul,
-    confidence: pick.confidence ?? null,
-    results: Object.keys(body.questions.pick.criteria).map((id) => ({ id, p: pick.probabilities[id] ?? 0 })),
-    tokens: data.usage?.input_tokens ?? null,
-    ms: performance.now() - started,
-  };
+  const answers = data?.answers ?? {};
+  for (const [id, question] of Object.entries(body.questions)) {
+    const a = answers[id];
+    if (a?.type === "refusal") throw new Error("Jev가 이 사진의 판정을 거절했습니다.");
+    if (question.type === "noul" ? typeof a?.noul !== "number" : !a?.probabilities) {
+      throw new Error("Jev의 응답에 확률이 없습니다. 다시 시도해 주세요.");
+    }
+  }
+  return { model: data.model, answers, tokens: data.usage?.input_tokens ?? null, ms: performance.now() - started };
 }

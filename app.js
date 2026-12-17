@@ -1,8 +1,9 @@
-import { PRESETS, buildRequest, judge } from "./jev.js?v=4";
+import { PRESETS, HEALTH, CAUSES, buildRequest, buildPlantRequest, buildCauseRequest, judge, rank } from "./jev.js?v=5";
 
 const $ = (id) => document.getElementById(id);
+const slots = [...document.querySelectorAll(".drop")];
+const photos = {}; // flower, leaf, whole. 다른 탭은 flower 자리의 사진 한 장만 쓴다.
 let mode = "flower";
-let image = null;
 let turn = 0; // 사진이나 후보가 바뀌면 이전 응답을 버린다.
 
 function rows() {
@@ -20,36 +21,48 @@ function say(text, error = false) {
   $("status").textContent = text;
   $("status").classList.toggle("error", error);
 }
-function draw(results, unsure = false) {
-  const p = new Map((results ?? []).map((r) => [r.id, r.p]));
-  const top = results ? Math.max(...p.values()) : null;
-  $("words").classList.toggle("unsure", unsure);
-  let shown = labels();
-  if (mode === "flower") { // 후보가 많으므로 결과가 나온 뒤 확률이 높은 5개만 보여준다.
-    shown = results ? [...shown].sort((a, b) => p.get(b[0]) - p.get(a[0])).slice(0, 5) : [];
-  }
-  $("words").replaceChildren(...shown.map(([id, name]) => {
+// items: [{ name, p }]. p가 없으면 이름만 보여준다.
+function fill(ul, items, unsure = false) {
+  const top = Math.max(...items.map((i) => i.p ?? 0));
+  ul.classList.toggle("unsure", unsure);
+  ul.replaceChildren(...items.map(({ name, p }) => {
     const li = document.createElement("li");
     const word = document.createElement("span");
     const num = document.createElement("span");
     word.textContent = name;
-    if (results) {
-      li.className = p.get(id) === top ? "hit" : "";
-      num.textContent = `${(p.get(id) * 100).toFixed(1)}%`;
-      requestAnimationFrame(() => requestAnimationFrame(() => li.style.setProperty("--p", p.get(id))));
+    if (p != null) {
+      li.className = p === top ? "hit" : "";
+      num.textContent = `${(p * 100).toFixed(1)}%`;
+      requestAnimationFrame(() => requestAnimationFrame(() => li.style.setProperty("--p", p)));
     }
     li.append(word, num);
     return li;
   }));
 }
+function stage(title, items, note, unsure) {
+  const h2 = document.createElement("h2");
+  const ul = document.createElement("ul");
+  h2.textContent = title;
+  ul.className = "words";
+  fill(ul, items, unsure);
+  $("stages").append(h2, ul);
+  if (note) $("stages").append(Object.assign(document.createElement("p"), { textContent: note }));
+}
 function reset() {
   turn++;
-  draw();
+  const plant = mode === "flower";
+  $("words").hidden = plant;
+  $("stages").hidden = !plant;
+  $("stages").replaceChildren();
+  if (!plant) fill($("words"), labels().map(([, name]) => ({ name })));
   $("meta").textContent = "";
   $("run").textContent = "판정하기";
   const key = $("key").value.trim();
-  $("run").disabled = !image || !key;
-  say(!key ? "Jev API 키를 넣어 주세요." : !image ? "사진을 골라 주세요." : "");
+  $("run").disabled = !photos.flower || !key;
+  const missing = [["leaf", "잎"], ["whole", "전체"]].filter(([id]) => !photos[id]).map(([, name]) => name);
+  say(!key ? "Jev API 키를 넣어 주세요."
+    : !photos.flower ? (plant ? "꽃 사진을 먼저 넣어 주세요." : "사진을 골라 주세요.")
+    : plant && missing.length ? `${missing.join(", ")} 사진까지 넣으면 건강 상태를 더 잘 볼 수 있습니다.` : "");
 }
 function addRow(name = "", desc = "") {
   const row = document.createElement("div");
@@ -72,6 +85,7 @@ function syncRows() {
 }
 
 // Jev는 각 변 280~1,568px JPEG/PNG만 받고 EXIF 회전을 무시하므로 여기서 모두 맞춘다.
+const MAX_URL = 650_000; // 세 장을 합쳐도 중계 함수의 한도(2.1MB)를 넘지 않게 한다.
 async function prepare(file) {
   const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
   const long = Math.max(bmp.width, bmp.height);
@@ -86,26 +100,87 @@ async function prepare(file) {
   g.fillRect(0, 0, c.width, c.height);
   g.drawImage(bmp, (c.width - w) / 2, (c.height - h) / 2, w, h);
   bmp.close();
-  return c.toDataURL("image/jpeg", 0.88);
+  let url;
+  for (const q of [0.88, 0.78, 0.65, 0.5, 0.35, 0.2]) {
+    url = c.toDataURL("image/jpeg", q);
+    if (url.length <= MAX_URL) break;
+  }
+  return url;
 }
-let picks = 0;
-async function pick(file) {
+const picks = {};
+async function pick(slot, file) {
   if (!file) return;
-  const mine = ++picks;
+  const id = slot.dataset.slot;
+  const mine = (picks[id] = (picks[id] ?? 0) + 1);
   try {
     const url = await prepare(file);
-    if (mine !== picks) return;
-    image = url.split(",")[1];
-    $("preview").src = url;
-    $("preview").hidden = false;
-    $("dropText").hidden = true;
-    $("drop").classList.add("filled");
+    if (mine !== picks[id]) return;
+    photos[id] = url.split(",")[1];
+    const img = slot.querySelector("img");
+    img.src = url;
+    img.hidden = false;
+    slot.querySelector(":scope > span").hidden = true;
+    slot.classList.add("filled");
     reset();
   } catch {
-    if (mine === picks) say("이 파일은 열 수 없습니다. JPG나 PNG 사진을 골라 주세요.", true);
+    if (mine === picks[id]) say("이 파일은 열 수 없습니다. JPG나 PNG 사진을 골라 주세요.", true);
   }
 }
+// 붙여넣거나 칸 밖에 놓은 사진은 비어 있는 첫 칸에 넣는다.
+function freeSlot() {
+  if (mode !== "flower") return slots[0];
+  return slots.find((s) => !photos[s.dataset.slot]) ?? slots[0];
+}
 
+const seconds = (ms) => `${(ms / 1000).toFixed(2)}초`;
+const tokens = (n) => (n == null ? "" : `, 입력 ${n.toLocaleString()}토큰`);
+
+async function runPlant(key, current) {
+  const sent = { ...photos };
+  const first = await judge(key, buildPlantRequest(sent));
+  if (!current()) return;
+  const { fits, pick: flower, health } = first.answers;
+  const names = rank(flower, PRESETS.flower);
+  const meta = (calls, ms, n) => ($("meta").textContent = `${first.model}, Jev 호출 ${calls}번, ${seconds(ms)}${tokens(n)}.`);
+  meta(1, first.ms, first.tokens);
+  if (fits.noul < 0.5) {
+    stage("1차 꽃 이름", names.slice(0, 3), "", true);
+    return say("꽃 사진이 아닌 것 같아 여기서 멈췄습니다. 꽃이 크게 나온 사진으로 바꿔 보세요.");
+  }
+  stage("1차 꽃 이름", names.slice(0, 3));
+  const states = rank(health, HEALTH);
+  stage("2차 건강 상태", states);
+  const problem = states.find((s) => s.id === "problem").p;
+  if (states[0].id !== "problem" && problem < 0.35) {
+    return say(states[0].id === "unclear"
+      ? "사진만으로는 건강 상태를 알기 어렵습니다. 잎을 가까이서 밝게 찍어 보세요."
+      : `${names[0].name}, ${states[0].name}`);
+  }
+  say("이상 증상이 의심되어 원인을 찾는 중입니다.");
+  // 꽃 이름이 불확실하면 원인 판정에 넘기지 않는다.
+  const known = names[0].p >= 0.6 && names[0].id !== "other flower" ? names[0].id : null;
+  const second = await judge(key, buildCauseRequest(sent, known));
+  if (!current()) return;
+  const causes = rank(second.answers.cause, CAUSES);
+  stage("3차 의심되는 원인", causes.slice(0, 3), causes[0].tip);
+  const note = document.createElement("p");
+  note.className = "note";
+  note.textContent = "사진만 보고 한 추정이며 진단이 아닙니다. 이 결과만으로 농약을 고르지 마세요. 증상이 번지면 농업기술센터나 화원에 물어보세요.";
+  $("stages").append(note);
+  say(causes[0].id === "unclear" ? `${names[0].name}, 이상은 있어 보이지만 원인은 알기 어렵습니다.` : `${names[0].name}, ${causes[0].name} 의심`);
+  meta(2, first.ms + second.ms, first.tokens == null || second.tokens == null ? null : first.tokens + second.tokens);
+}
+async function runSingle(key, current) {
+  const options = labels();
+  const data = await judge(key, buildRequest(preset(), options, photos.flower));
+  if (!current()) return;
+  const { fits, pick: answer } = data.answers;
+  const unsure = fits.noul < 0.5;
+  const best = rank(answer, options)[0].name;
+  fill($("words"), options.map(([id, name]) => ({ name, p: answer.probabilities[id] ?? 0 })), unsure);
+  say(unsure ? `후보에 맞는 것이 없어 보입니다. 굳이 고르면 ${best}입니다.` : `Jev의 선택: ${best}`);
+  $("meta").textContent = `${data.model}, ${seconds(data.ms)}${tokens(data.tokens)}. 사진이 후보에 맞을 확률 ${(fits.noul * 100).toFixed(1)}%.`;
+}
 async function run() {
   if (mode === "custom") {
     const names = rows().map((r) => r.name);
@@ -114,52 +189,51 @@ async function run() {
   }
   reset();
   const mine = turn;
+  const current = () => mine === turn;
   $("run").disabled = true;
   $("run").textContent = "판정 중";
+  say("");
   try {
-    const data = await judge($("key").value.trim(), buildRequest(preset(), labels(), image));
-    if (mine !== turn) return;
-    const unsure = data.fits < 0.5;
-    draw(data.results, unsure);
-    const best = data.results.reduce((a, b) => (b.p > a.p ? b : a));
-    const name = labels().find(([id]) => id === best.id)[1];
-    say(!unsure ? `Jev의 선택: ${name}`
-      : mode === "flower" ? `꽃 사진이 아닌 것 같습니다. 굳이 고르면 ${name}입니다.`
-      : `후보에 맞는 것이 없어 보입니다. 굳이 고르면 ${name}입니다.`);
-    const parts = [data.model, `${(data.ms / 1000).toFixed(2)}초`];
-    if (data.tokens != null) parts.push(`입력 ${data.tokens.toLocaleString()}토큰`);
-    const sure = data.confidence == null ? "" : `, 선택 확신도 ${data.confidence.toFixed(2)}`;
-    $("meta").textContent = `${parts.join(", ")}. 사진이 후보에 맞을 확률 ${(data.fits * 100).toFixed(1)}%${sure}.`;
+    await (mode === "flower" ? runPlant : runSingle)($("key").value.trim(), current);
   } catch (e) {
-    if (mine === turn) say(e.message, true);
+    if (current()) say(e.message, true);
   } finally {
-    if (mine === turn) {
+    if (current()) {
       $("run").disabled = false;
       $("run").textContent = "다시 판정하기";
     }
   }
 }
 
-document.querySelectorAll(".modes button").forEach((b) => (b.onclick = () => {
-  mode = b.dataset.mode;
-  document.querySelectorAll(".modes button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-  $("flowerBox").hidden = mode !== "flower";
+function setMode(next) {
+  mode = next;
+  const plant = mode === "flower";
+  document.querySelectorAll(".modes button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+  $("flowerBox").hidden = !plant;
+  $("more").hidden = !plant;
+  $("mainTitle").textContent = plant ? "꽃" : "사진 고르기";
+  $("mainHint").textContent = plant ? "꽃이 크게 나온 사진" : "끌어다 놓거나 붙여넣어도 됩니다";
   $("pairBox").hidden = mode !== "pair";
   $("customBox").hidden = mode !== "custom";
   reset();
-}));
+}
+document.querySelectorAll(".modes button").forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
 $("key").oninput = reset;
 $("keyBox").onsubmit = (e) => e.preventDefault();
 $("pair").onchange = reset;
 $("customBox").oninput = reset;
 $("customBox").onsubmit = (e) => e.preventDefault();
 $("addRow").onclick = () => { addRow(); reset(); };
-$("file").onchange = (e) => { pick(e.target.files[0]); e.target.value = ""; };
 $("run").onclick = run;
-addEventListener("paste", (e) => { const f = [...(e.clipboardData?.files ?? [])][0]; if (f) { e.preventDefault(); pick(f); } });
-addEventListener("dragover", (e) => { e.preventDefault(); $("drop").classList.add("over"); });
-addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("drop").classList.remove("over"); });
-addEventListener("drop", (e) => { e.preventDefault(); $("drop").classList.remove("over"); pick(e.dataTransfer.files[0]); });
+slots.forEach((s) => {
+  s.querySelector("input").onchange = (e) => { pick(s, e.target.files[0]); e.target.value = ""; };
+});
+const target = (e) => e.target.closest?.(".drop") ?? freeSlot();
+const clearOver = () => slots.forEach((s) => s.classList.remove("over"));
+addEventListener("paste", (e) => { const f = e.clipboardData?.files?.[0]; if (f) { e.preventDefault(); pick(freeSlot(), f); } });
+addEventListener("dragover", (e) => { e.preventDefault(); clearOver(); target(e).classList.add("over"); });
+addEventListener("dragleave", (e) => { if (!e.relatedTarget) clearOver(); });
+addEventListener("drop", (e) => { e.preventDefault(); clearOver(); pick(target(e), e.dataTransfer.files[0]); });
 
 const flowers = PRESETS.flower.slice(0, -1).map(([, name]) => name);
 $("flowerCount").textContent = flowers.length;
@@ -167,4 +241,4 @@ $("flowerNames").textContent = flowers.join(", ");
 addRow("책 표지", "책의 앞표지를 찍거나 스캔한 이미지");
 addRow("영화 포스터", "영화 홍보용 포스터");
 addRow("화면 캡처", "컴퓨터나 휴대폰 화면을 캡처한 이미지");
-reset();
+setMode("flower");

@@ -14,7 +14,11 @@ main { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:clam
 .drop:focus-within { box-shadow:0 0 0 4px var(--ink); }
 .drop input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; }
 .drop img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
-.drop span { color:var(--soft); padding:1.5rem; }
+.drop > span { color:var(--soft); padding:1.5rem; }
+.more { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; margin-top:.75rem; }
+.more .drop { border-width:8px; outline-offset:-14px; }
+.more .drop > span { padding:.9rem; font-size:.9rem; }
+.more .drop strong { font-size:1.4rem; }
 .drop strong { display:block; color:var(--ink); font:400 1.8rem/1.4 "Do Hyeon",sans-serif; }
 .note { margin:.8rem 0 0; font-size:.875rem; color:var(--soft); }
 
@@ -46,6 +50,12 @@ a { color:inherit; }
 .words li.hit { color:var(--hit); }
 .words.unsure li { color:var(--soft); }
 .words span:last-child { font:600 1rem/1 "Gothic A1",sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.stages { margin:1.5rem 0 1rem; }
+.stages h2 { margin:1.5rem 0 .3rem; padding-top:1rem; border-top:1px solid var(--line); font:600 1rem/1.4 "Gothic A1",sans-serif; }
+.stages h2:first-child { margin-top:0; padding-top:0; border:0; }
+.stages .words { margin:0; min-height:0; }
+.stages .words li { font-size:calc(1.2rem + var(--p,0) * 2.2rem); }
+.stages p { margin:.6rem 0 0; }
 .status { min-height:1.65rem; margin:0 0 1rem; font-weight:600; }
 .status.error { color:#a3200e; }
 .run { min-height:56px; width:100%; border:0; background:var(--ink); color:#fff; font:400 1.4rem/1 "Do Hyeon",sans-serif; }
@@ -53,8 +63,8 @@ a { color:inherit; }
 
 @media (max-width:760px) {
   main { grid-template-columns:minmax(0,1fr); }
-  .drop { aspect-ratio:4/3; }
+  .drop.main { aspect-ratio:4/3; }
   .words { min-height:0; }
-  .words li { font-size:calc(1.25rem + var(--p,0) * 2.4rem); }
+  .words li, .stages .words li { font-size:calc(1.15rem + var(--p,0) * 1.9rem); }
 }
 @media (prefers-reduced-motion:reduce) { .words li { transition:none; } }

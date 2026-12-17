@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const src = readFileSync(new URL("../jev.js", import.meta.url));
 import { handle } from "../supabase/functions/jev-image/handler.ts";
 const KEY = "test-key-0000";
-const { PRESETS, buildRequest, judge } = await import("data:text/javascript;base64," + src.toString("base64"));
+const { PRESETS, HEALTH, CAUSES, buildRequest, buildPlantRequest, buildCauseRequest, judge, rank } = await import("data:text/javascript;base64," + src.toString("base64"));
 
 const body = buildRequest("shiba-bread", PRESETS["shiba-bread"], "/9j/AAAA");
 const answer = { model: "m", usage: { input_tokens: 9, cost: 0.00001 }, answers: {
@@ -17,7 +17,7 @@ test("요청과 응답", async () => {
   let sent;
   const r = await judge(KEY, body, async (url, init) => { sent = init; return Response.json(answer); });
   assert.equal(sent.headers["x-jev-key"], KEY);
-  assert.deepEqual(r.results, [{ id: "shiba", p: 0.7 }, { id: "bread", p: 0.3 }]);
+  assert.deepEqual(rank(r.answers.pick, PRESETS["shiba-bread"]).map((x) => [x.name, x.p]), [["시바견", 0.7], ["식빵", 0.3]]);
 });
 test("오류 안내", async () => {
   await assert.rejects(judge(KEY, body, reply({ error: { message: "x" } }, 401)), /키가 맞지/);
@@ -49,10 +49,16 @@ test("중계 함수", async () => {
     assert.equal(r.calls.length, 0);
   }
 });
-test("꽃 후보", () => {
-  const names = PRESETS.flower.map(([id]) => id);
-  const q = buildRequest("flower", PRESETS.flower, "/9j/AAAA").questions;
-  assert.deepEqual(Object.keys(q.pick.criteria), names);
-  assert.ok(names.length <= 255 && new Set(names).size === names.length);
-  assert.match(q.fits.instructions, /flower/);
+test("꽃 세 단계 요청", () => {
+  const photos = { flower: "/9j/A", leaf: "/9j/B", whole: "/9j/C" };
+  for (const req of [buildPlantRequest(photos), buildCauseRequest(photos, "rose"), buildPlantRequest({ flower: "/9j/A" }), buildCauseRequest({ flower: "/9j/A" }, null)]) {
+    const refs = Object.keys(req.assets);
+    for (const ref of refs) assert.equal(JSON.stringify(req).split(`"${ref}"`).length - 1, 2); // assets 키와 state에 한 번씩
+    assert.ok(!("flower_name" in req.state) || req.state.flower_name === "rose");
+  }
+  assert.deepEqual(Object.keys(buildPlantRequest(photos).questions), ["fits", "pick", "health"]);
+  for (const list of [PRESETS.flower, HEALTH, CAUSES]) {
+    assert.ok(list.length <= 255 && new Set(list.map(([id]) => id)).size === list.length);
+  }
+  assert.ok(CAUSES.every((c) => c.length === 4));
 });

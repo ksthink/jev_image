@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gothic+A1:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header>
@@ -21,11 +21,23 @@
 
 <main>
   <section class="photo" aria-label="사진">
-    <label id="drop" class="drop">
-      <input id="file" type="file" accept="image/*">
-      <img id="preview" alt="올린 사진" hidden>
-      <span id="dropText"><strong>사진 고르기</strong>끌어다 놓거나 붙여넣어도 됩니다</span>
+    <label class="drop main" data-slot="flower">
+      <input type="file" accept="image/*">
+      <img alt="" hidden>
+      <span><strong id="mainTitle">꽃</strong><span id="mainHint">꽃이 크게 나온 사진</span></span>
     </label>
+    <div id="more" class="more">
+      <label class="drop" data-slot="leaf">
+        <input type="file" accept="image/*">
+        <img alt="" hidden>
+        <span><strong>잎</strong>이상한 부분을 가까이</span>
+      </label>
+      <label class="drop" data-slot="whole">
+        <input type="file" accept="image/*">
+        <img alt="" hidden>
+        <span><strong>전체</strong>화분이나 흙까지</span>
+      </label>
+    </div>
     <p class="note">사진은 판정을 위해 중계 서버를 거쳐 Jev(미국 TypeSafe)로 전송되며 이 사이트에는 저장되지 않습니다. 사람 얼굴이나 개인정보가 담긴 사진은 올리지 마세요.</p>
   </section>
 
@@ -44,9 +56,8 @@
     </div>
 
     <div id="flowerBox" class="setup">
-      <p>꽃 사진만 올리면 됩니다. 흔한 꽃 <span id="flowerCount"></span>종 중에서 가장 가까운 5개를 보여줍니다.</p>
-      <details><summary>구분할 수 있는 꽃 보기</summary><p id="flowerNames"></p></details>
-      <p class="note">먹을 수 있는지, 독이 있는지를 판단하는 데는 쓰지 마세요.</p>
+      <p>같은 식물의 꽃, 잎, 전체 모습을 올리면 꽃 이름과 건강 상태를 봅니다. 이상이 있으면 의심되는 원인까지 찾습니다.</p>
+      <details><summary>구분할 수 있는 꽃 <span id="flowerCount"></span>종 보기</summary><p id="flowerNames"></p></details>
     </div>
 
     <div id="pairBox" class="setup" hidden>
@@ -65,11 +76,12 @@
     </form>
 
     <ul id="words" class="words"></ul>
+    <div id="stages" class="stages" hidden></div>
     <p id="status" class="status" role="status"></p>
     <button type="button" id="run" class="run" disabled>판정하기</button>
     <p id="meta" class="note"></p>
   </section>
 </main>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
