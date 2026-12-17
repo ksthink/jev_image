@@ -1,10 +1,6 @@
+import { PRESETS, buildRequest, judge } from "./jev.js";
+
 const $ = (id) => document.getElementById(id);
-const PRESETS = {
-  animal: [["dog", "개"], ["cat", "고양이"], ["rabbit", "토끼"], ["bird", "새"], ["hamster", "햄스터"], ["other", "그 밖의 동물"]],
-  "chihuahua-muffin": [["chihuahua", "치와와"], ["muffin", "머핀"]],
-  "poodle-chicken": [["poodle", "푸들"], ["chicken", "치킨"]],
-  "shiba-bread": [["shiba", "시바견"], ["bread", "식빵"]],
-};
 let mode = "animal";
 let image = null;
 let turn = 0; // 사진이나 후보가 바뀌면 이전 응답을 버린다.
@@ -15,9 +11,10 @@ function rows() {
     return { name: name.value.trim(), desc: desc.value.trim() };
   });
 }
+const preset = () => (mode === "pair" ? $("pair").value : mode);
 function labels() {
-  if (mode === "custom") return rows().filter((r) => r.name).map((r) => [r.name, r.name]);
-  return PRESETS[mode === "pair" ? $("pair").value : mode];
+  if (mode === "custom") return rows().filter((r) => r.name).map((r) => [r.name, r.name, r.desc || r.name]);
+  return PRESETS[preset()];
 }
 function say(text, error = false) {
   $("status").textContent = text;
@@ -46,9 +43,9 @@ function reset() {
   draw();
   $("meta").textContent = "";
   $("run").textContent = "판정하기";
-  $("run").disabled = !image || !window.JEV_ENDPOINT;
-  if (!window.JEV_ENDPOINT) say("아직 판정 서버가 연결되지 않았습니다.");
-  else say(image ? "" : "먼저 사진을 골라 주세요.");
+  const key = $("key").value.trim();
+  $("run").disabled = !image || !key;
+  say(!key ? "OpenRouter API 키를 넣어 주세요." : !image ? "사진을 골라 주세요." : "");
 }
 function addRow(name = "", desc = "") {
   const row = document.createElement("div");
@@ -116,23 +113,20 @@ async function run() {
   $("run").disabled = true;
   $("run").textContent = "판정 중";
   try {
-    const res = await fetch(window.JEV_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode, pair: $("pair").value, options: mode === "custom" ? rows() : undefined, image }),
-    });
-    const data = await res.json();
+    const data = await judge($("key").value.trim(), buildRequest(preset(), labels(), image));
     if (mine !== turn) return;
-    if (!res.ok) return say(data.error ?? "판정하지 못했습니다.", true);
     const unsure = data.fits < 0.5;
     draw(data.results, unsure);
     const best = data.results.reduce((a, b) => (b.p > a.p ? b : a));
     const name = labels().find(([id]) => id === best.id)[1];
     say(unsure ? `후보에 맞는 것이 없어 보입니다. 굳이 고르면 ${name}입니다.` : `Jev의 선택: ${name}`);
-    const tokens = data.inputTokens == null ? "" : `, 입력 ${data.inputTokens.toLocaleString()}토큰`;
-    $("meta").textContent = `${data.model}, ${(data.ms / 1000).toFixed(2)}초${tokens}. 사진이 후보에 맞을 확률 ${(data.fits * 100).toFixed(1)}%, 선택 확신도 ${data.confidence.toFixed(2)}.`;
-  } catch {
-    if (mine === turn) say("판정 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", true);
+    const parts = [data.model, `${(data.ms / 1000).toFixed(2)}초`];
+    if (data.tokens != null) parts.push(`입력 ${data.tokens.toLocaleString()}토큰`);
+    if (data.cost != null) parts.push(`$${data.cost.toFixed(6)}`);
+    const sure = data.confidence == null ? "" : `, 선택 확신도 ${data.confidence.toFixed(2)}`;
+    $("meta").textContent = `${parts.join(", ")}. 사진이 후보에 맞을 확률 ${(data.fits * 100).toFixed(1)}%${sure}.`;
+  } catch (e) {
+    if (mine === turn) say(e.message, true);
   } finally {
     if (mine === turn) {
       $("run").disabled = false;
@@ -148,6 +142,8 @@ document.querySelectorAll(".modes button").forEach((b) => (b.onclick = () => {
   $("customBox").hidden = mode !== "custom";
   reset();
 }));
+$("key").oninput = reset;
+$("keyBox").onsubmit = (e) => e.preventDefault();
 $("pair").onchange = reset;
 $("customBox").oninput = reset;
 $("customBox").onsubmit = (e) => e.preventDefault();

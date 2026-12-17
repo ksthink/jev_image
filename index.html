@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://openrouter.ai; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Jev 이미지 시험장</title>
 <meta name="description" content="사진을 올리면 Jev가 후보 중 하나를 고르고 확률을 알려줍니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231d2470'/%3E%3Crect x='6' y='6' width='20' height='13' fill='%23cfe3f2'/%3E%3Crect x='6' y='22' width='14' height='4' fill='%23e03a22'/%3E%3C/svg%3E">
@@ -24,10 +26,16 @@
       <img id="preview" alt="올린 사진" hidden>
       <span id="dropText"><strong>사진 고르기</strong>끌어다 놓거나 붙여넣어도 됩니다</span>
     </label>
-    <p class="note">사진은 판정을 위해 Jev(미국 TypeSafe)로 전송되며 이 사이트에는 저장되지 않습니다. 사람 얼굴이나 개인정보가 담긴 사진은 올리지 마세요.</p>
+    <p class="note">사진은 판정을 위해 OpenRouter를 거쳐 Jev(미국 TypeSafe)로 전송되며 이 사이트에는 저장되지 않습니다. 사람 얼굴이나 개인정보가 담긴 사진은 올리지 마세요.</p>
   </section>
 
   <section class="judge" aria-label="판정">
+    <form id="keyBox" class="key">
+      <label for="key">OpenRouter API 키</label>
+      <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-">
+      <p class="note">키는 이 화면에만 머물고 새로고침하면 사라집니다. 요금은 키 주인에게 청구됩니다. <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">키 만들기</a></p>
+    </form>
+
     <div class="modes" role="group" aria-label="분류 종류">
       <button type="button" data-mode="animal" aria-pressed="true">동물</button>
       <button type="button" data-mode="pair" aria-pressed="false">닮은꼴</button>
@@ -55,7 +63,6 @@
     <p id="meta" class="note"></p>
   </section>
 </main>
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

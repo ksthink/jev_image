@@ -18,12 +18,18 @@ main { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:clam
 .drop strong { display:block; color:var(--ink); font:400 1.8rem/1.4 "Do Hyeon",sans-serif; }
 .note { margin:.8rem 0 0; font-size:.875rem; color:var(--soft); }
 
-button, select, .setup input { font:inherit; color:inherit; border-radius:0; }
+button, select, .setup input, .key input { font:inherit; color:inherit; border-radius:0; }
 button { cursor:pointer; }
-:is(button,select,.setup input):focus-visible { outline:3px solid var(--hit); outline-offset:2px; }
+:is(button,select,input,a):focus-visible { outline:3px solid var(--hit); outline-offset:2px; }
 .modes { display:flex; flex-wrap:wrap; gap:0 1.5rem; border-bottom:2px solid var(--ink); }
 .modes button { min-height:44px; padding:.3rem 0; margin-bottom:-2px; background:none; border:0; border-bottom:6px solid transparent; font-weight:600; color:var(--soft); }
 .modes button[aria-pressed=true] { color:var(--ink); border-color:var(--ink); }
+
+a { color:inherit; }
+.key { margin-bottom:1.75rem; }
+.key label { display:block; font-weight:600; margin-bottom:.3rem; }
+.key input { width:100%; min-height:44px; padding:0 .7rem; background:var(--paper); border:1px solid var(--soft); }
+.key .note { margin-top:.4rem; }
 
 .setup { margin-top:1.25rem; }
 .setup p { margin:0 0 .75rem; }
