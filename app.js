@@ -1,4 +1,4 @@
-import { PRESETS, buildRequest, judge } from "./jev.js";
+import { PRESETS, buildRequest, judge } from "./jev.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 let mode = "animal";

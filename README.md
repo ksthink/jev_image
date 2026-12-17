@@ -7,3 +7,5 @@
 - 분류 후보와 모델은 `jev.js`에서 바꿉니다.
 
 테스트: `node --test test/jev.test.mjs`
+
+CSS나 JS를 고치면 `index.html`과 `app.js`에 적힌 `?v=` 숫자를 올려야 방문자에게 바로 반영됩니다.
