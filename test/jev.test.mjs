@@ -49,3 +49,10 @@ test("중계 함수", async () => {
     assert.equal(r.calls.length, 0);
   }
 });
+test("꽃 후보", () => {
+  const names = PRESETS.flower.map(([id]) => id);
+  const q = buildRequest("flower", PRESETS.flower, "/9j/AAAA").questions;
+  assert.deepEqual(Object.keys(q.pick.criteria), names);
+  assert.ok(names.length <= 255 && new Set(names).size === names.length);
+  assert.match(q.fits.instructions, /flower/);
+});

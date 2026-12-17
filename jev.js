@@ -4,6 +4,69 @@ export const MODEL = "jev-1.16.0";
 
 // [후보 이름(Jev에 전달), 화면 이름, 설명(Jev에 전달)]
 export const PRESETS = {
+  flower: [
+    ["cherry blossom", "벚꽃", "Pink or white petals notched at the tip, long flower stalks in clusters"],
+    ["plum blossom (maehwa)", "매화", "Round petals without a notch, flowers sit directly on the branch with almost no stalk"],
+    ["apricot blossom", "살구꽃", "Pale pink, very short stalk, sepals bent backward"],
+    ["peach blossom", "복숭아꽃", "Deep pink, pointed petals, narrow leaves"],
+    ["magnolia", "목련", "Large thick white or purple petals on a bare tree branch"],
+    ["forsythia", "개나리", "Bright yellow four-lobed flowers along arching branches"],
+    ["cornelian cherry (sansuyu)", "산수유", "Tiny yellow flowers in round umbrella-like clusters on bare branches"],
+    ["Korean rhododendron (jindallae)", "진달래", "Thin pink-purple petals, blooms before the leaves appear"],
+    ["azalea (cheoljjuk, yeongsanhong)", "철쭉·영산홍", "Pink, red or white funnel flowers blooming together with leaves, dark speckles inside"],
+    ["camellia", "동백꽃", "Red or pink thick petals, dense yellow stamens, glossy leaves"],
+    ["rose", "장미", "Layered spiral petals, thorny stem"],
+    ["tulip", "튤립", "Single cup-shaped flower on an upright stem"],
+    ["daffodil", "수선화", "Trumpet-shaped center surrounded by six petals"],
+    ["hyacinth", "히아신스", "Dense spike of small star-shaped flowers"],
+    ["grape hyacinth", "무스카리", "Small blue-purple bead-like flowers in a cone"],
+    ["lily", "백합", "Large trumpet with six petals and long stamens"],
+    ["daylily", "원추리", "Orange or yellow lily-like flowers, long grassy leaves"],
+    ["iris", "붓꽃", "Upright and drooping purple petals, sword-like leaves"],
+    ["peony", "작약·모란", "Very large flower with many ruffled petals"],
+    ["hydrangea", "수국", "Large round cluster of many four-petaled florets"],
+    ["lilac", "라일락", "Cone-shaped clusters of small purple or white flowers on a shrub"],
+    ["wisteria", "등나무꽃", "Long hanging purple clusters"],
+    ["acacia (black locust)", "아까시꽃", "Hanging white pea-like flower clusters on a tree"],
+    ["fringe tree (ipap)", "이팝나무꽃", "Tree covered with thin thread-like white petals"],
+    ["bridal wreath spirea", "조팝나무꽃", "Tiny white flowers densely lining thin branches"],
+    ["crape myrtle", "배롱나무꽃", "Crinkled pink petals in clusters on a smooth-barked tree"],
+    ["rose of Sharon", "무궁화", "Pink, white or lilac flower with a red center and a prominent stamen column"],
+    ["hibiscus", "히비스커스", "Large tropical flower with a long protruding stamen column"],
+    ["sunflower", "해바라기", "Yellow petals around a large dark center disk"],
+    ["cosmos", "코스모스", "Eight broad petals with toothed tips, feathery leaves"],
+    ["chrysanthemum", "국화", "Many dense narrow petals forming a full head"],
+    ["white wild chrysanthemum (gujeolcho)", "구절초", "White or pale pink daisy-like wildflower with a yellow center, blooms in autumn"],
+    ["aster", "쑥부쟁이·아스타", "Purple narrow petals with a yellow center"],
+    ["daisy", "데이지·마거리트", "White petals with a yellow center, garden flower"],
+    ["fleabane", "개망초", "Tiny white flowers with very many thread-like petals and a yellow center"],
+    ["gerbera", "거베라", "Large single daisy-like flower in vivid colors on a leafless stem"],
+    ["dandelion", "민들레", "Low yellow flower head or white fluffy seed ball"],
+    ["marigold", "메리골드", "Ruffled orange or yellow pompom-like flower"],
+    ["zinnia", "백일홍", "Stiff layered colorful petals with small yellow florets in the center"],
+    ["dahlia", "달리아", "Large symmetrical head of many neatly layered petals"],
+    ["carnation", "카네이션", "Ruffled petals with serrated edges"],
+    ["baby's breath", "안개꽃", "Cloud of tiny white flowers on thin branching stems"],
+    ["pansy", "팬지·비올라", "Flat face-like flower with dark blotches"],
+    ["poppy", "양귀비", "Thin crepe-like red or orange petals, single bowl-shaped flower"],
+    ["canola", "유채꽃", "Small four-petaled yellow flowers in clusters, often in a field"],
+    ["buckwheat", "메밀꽃", "Tiny white flowers in clusters over a field"],
+    ["lavender", "라벤더", "Slender purple flower spikes"],
+    ["moss phlox", "꽃잔디", "Low carpet of small five-petaled pink flowers"],
+    ["morning glory", "나팔꽃", "Funnel-shaped blue, purple or pink flower on a vine"],
+    ["lotus", "연꽃", "Large pink or white flower raised above the water, round leaves"],
+    ["water lily", "수련", "Flower floating on the water, leaf with a notch"],
+    ["balsam", "봉선화", "Pink or red flowers hanging at the leaf joints along an upright stem"],
+    ["cockscomb", "맨드라미", "Velvety red flower shaped like a rooster's comb"],
+    ["red spider lily", "꽃무릇", "Red curled petals with very long stamens, no leaves"],
+    ["bellflower", "도라지꽃", "Purple or white five-pointed star-shaped bell"],
+    ["trumpet vine", "능소화", "Orange trumpet-shaped flowers on a climbing vine"],
+    ["geranium", "제라늄", "Round clusters of small flowers, rounded leaves"],
+    ["moth orchid", "호접란", "Broad moth-shaped petals on an arching stem"],
+    ["anthurium", "안스리움", "Glossy heart-shaped red bract with a spike"],
+    ["poinsettia", "포인세티아", "Red leaf-like bracts around tiny yellow flowers"],
+    ["other flower", "그 밖의 꽃", "A flower not covered by any other option"],
+  ],
   animal: [
     ["dog", "개", "Domestic dog of any breed"],
     ["cat", "고양이", "Domestic cat of any breed"],
@@ -18,8 +81,8 @@ export const PRESETS = {
 };
 
 export function buildRequest(preset, options, image) {
-  const fits = preset === "animal"
-    ? "Is there an animal in `photo`?"
+  const fits = preset === "animal" ? "Is there an animal in `photo`?"
+    : preset === "flower" ? "Is there a real flower or flowering plant in `photo`?"
     : "Does at least one of the listed options describe `photo`? Options: " +
       JSON.stringify(options.map(([name, , description]) => ({ name, description })));
   return {
@@ -30,7 +93,9 @@ export function buildRequest(preset, options, image) {
       fits: { type: "noul", instructions: fits },
       pick: {
         type: "choice",
-        instructions: "Which option best describes the main subject of `photo`?",
+        instructions: preset === "flower"
+          ? "Which flower is the main subject of `photo`?"
+          : "Which option best describes the main subject of `photo`?",
         criteria: Object.fromEntries(options.map(([name, , description]) => [name, description])),
       },
     },

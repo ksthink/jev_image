@@ -1,7 +1,7 @@
-import { PRESETS, buildRequest, judge } from "./jev.js?v=3";
+import { PRESETS, buildRequest, judge } from "./jev.js?v=4";
 
 const $ = (id) => document.getElementById(id);
-let mode = "animal";
+let mode = "flower";
 let image = null;
 let turn = 0; // 사진이나 후보가 바뀌면 이전 응답을 버린다.
 
@@ -24,7 +24,11 @@ function draw(results, unsure = false) {
   const p = new Map((results ?? []).map((r) => [r.id, r.p]));
   const top = results ? Math.max(...p.values()) : null;
   $("words").classList.toggle("unsure", unsure);
-  $("words").replaceChildren(...labels().map(([id, name]) => {
+  let shown = labels();
+  if (mode === "flower") { // 후보가 많으므로 결과가 나온 뒤 확률이 높은 5개만 보여준다.
+    shown = results ? [...shown].sort((a, b) => p.get(b[0]) - p.get(a[0])).slice(0, 5) : [];
+  }
+  $("words").replaceChildren(...shown.map(([id, name]) => {
     const li = document.createElement("li");
     const word = document.createElement("span");
     const num = document.createElement("span");
@@ -119,7 +123,9 @@ async function run() {
     draw(data.results, unsure);
     const best = data.results.reduce((a, b) => (b.p > a.p ? b : a));
     const name = labels().find(([id]) => id === best.id)[1];
-    say(unsure ? `후보에 맞는 것이 없어 보입니다. 굳이 고르면 ${name}입니다.` : `Jev의 선택: ${name}`);
+    say(!unsure ? `Jev의 선택: ${name}`
+      : mode === "flower" ? `꽃 사진이 아닌 것 같습니다. 굳이 고르면 ${name}입니다.`
+      : `후보에 맞는 것이 없어 보입니다. 굳이 고르면 ${name}입니다.`);
     const parts = [data.model, `${(data.ms / 1000).toFixed(2)}초`];
     if (data.tokens != null) parts.push(`입력 ${data.tokens.toLocaleString()}토큰`);
     const sure = data.confidence == null ? "" : `, 선택 확신도 ${data.confidence.toFixed(2)}`;
@@ -137,6 +143,7 @@ async function run() {
 document.querySelectorAll(".modes button").forEach((b) => (b.onclick = () => {
   mode = b.dataset.mode;
   document.querySelectorAll(".modes button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  $("flowerBox").hidden = mode !== "flower";
   $("pairBox").hidden = mode !== "pair";
   $("customBox").hidden = mode !== "custom";
   reset();
@@ -154,6 +161,9 @@ addEventListener("dragover", (e) => { e.preventDefault(); $("drop").classList.ad
 addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("drop").classList.remove("over"); });
 addEventListener("drop", (e) => { e.preventDefault(); $("drop").classList.remove("over"); pick(e.dataTransfer.files[0]); });
 
+const flowers = PRESETS.flower.slice(0, -1).map(([, name]) => name);
+$("flowerCount").textContent = flowers.length;
+$("flowerNames").textContent = flowers.join(", ");
 addRow("책 표지", "책의 앞표지를 찍거나 스캔한 이미지");
 addRow("영화 포스터", "영화 홍보용 포스터");
 addRow("화면 캡처", "컴퓨터나 휴대폰 화면을 캡처한 이미지");

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gothic+A1:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
@@ -37,9 +37,16 @@
     </form>
 
     <div class="modes" role="group" aria-label="분류 종류">
-      <button type="button" data-mode="animal" aria-pressed="true">동물</button>
+      <button type="button" data-mode="flower" aria-pressed="true">꽃</button>
+      <button type="button" data-mode="animal" aria-pressed="false">동물</button>
       <button type="button" data-mode="pair" aria-pressed="false">닮은꼴</button>
       <button type="button" data-mode="custom" aria-pressed="false">직접 만들기</button>
+    </div>
+
+    <div id="flowerBox" class="setup">
+      <p>꽃 사진만 올리면 됩니다. 흔한 꽃 <span id="flowerCount"></span>종 중에서 가장 가까운 5개를 보여줍니다.</p>
+      <details><summary>구분할 수 있는 꽃 보기</summary><p id="flowerNames"></p></details>
+      <p class="note">먹을 수 있는지, 독이 있는지를 판단하는 데는 쓰지 마세요.</p>
     </div>
 
     <div id="pairBox" class="setup" hidden>
@@ -63,6 +70,6 @@
     <p id="meta" class="note"></p>
   </section>
 </main>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
