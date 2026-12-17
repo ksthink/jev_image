@@ -1,4 +1,4 @@
-import { PRESETS, PLANTS, buildRequest, buildPlantRequest, buildCauseRequest, judge, rank } from "./jev.js?v=7";
+import { PRESETS, PLANTS, buildRequest, buildPlantRequest, buildCauseRequest, judge, rank } from "./jev.js?v=8";
 
 const $ = (id) => document.getElementById(id);
 const slots = [...document.querySelectorAll(".drop")];

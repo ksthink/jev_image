@@ -67,3 +67,7 @@ for (const kind of Object.keys(PLANTS)) test(`${kind} 세 단계 요청`, () => 
   for (const id of ["problem", "unclear"]) assert.ok(plant.health.some((x) => x[0] === id));
   assert.ok(plant.causes.every((c) => c.length === 4) && plant.causes.at(-1)[0] === "unclear");
 });
+test("화면에 보이는 이름이 겹치지 않는다", () => {
+  for (const { options } of Object.values(PLANTS)) assert.equal(new Set(options.map(([, name]) => name)).size, options.length);
+  assert.ok(PLANTS.foliage.options.some(([, name]) => name === "황칠나무"));
+});
