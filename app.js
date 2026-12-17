@@ -1,4 +1,4 @@
-import { PRESETS, PLANTS, buildRequest, buildPlantRequest, buildCauseRequest, judge, rank } from "./jev.js?v=6";
+import { PRESETS, PLANTS, buildRequest, buildPlantRequest, buildCauseRequest, judge, rank } from "./jev.js?v=7";
 
 const $ = (id) => document.getElementById(id);
 const slots = [...document.querySelectorAll(".drop")];
@@ -147,7 +147,7 @@ async function runPlant(key, current) {
   meta(1, first.ms, first.tokens);
   if (fits.noul < 0.5) {
     stage(`1차 ${plant.noun} 이름`, names.slice(0, 3), "", true);
-    return say(`${plant.noun} 사진이 아닌 것 같아 여기서 멈췄습니다. ${plant.parts.main[1]} 칸의 사진을 바꿔 보세요.`);
+    return say(`${plant.noun} 사진이 아닌 것 같아 여기서 멈췄습니다. ${plant.parts.main[1]} 칸의 사진을 바꿔 보세요.${kind === "flower" ? " 잎만 있는 식물은 관엽식물 탭에서 판정하세요." : ""}`);
   }
   stage(`1차 ${plant.noun} 이름`, names.slice(0, 3));
   const states = rank(health, plant.health);

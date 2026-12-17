@@ -107,12 +107,12 @@ const FLOWER_CAUSES = [
 ];
 
 const FOLIAGE = [
-  ["monstera deliciosa", "몬스테라", "Large heart-shaped leaves with deep splits and holes"],
-  ["monstera adansonii", "몬스테라 아단소니", "Smaller thin leaves with many enclosed oval holes, vining"],
-  ["golden pothos (epipremnum aureum)", "스킨답서스", "Glossy heart-shaped vining leaves, often with yellow or white marbling, grooved petiole"],
+  ["monstera deliciosa", "몬스테라", "Broad leathery heart-shaped leaves on long stiff petioles from a thick stem. Mature leaves have deep splits from the edge and small holes near the midrib, but young plants have whole leaves without any split or hole. Includes white, cream or yellow variegated forms"],
+  ["monstera adansonii", "몬스테라 아단소니", "Thin narrow pointed leaves with many oval holes fully enclosed inside the leaf, edges not split, slender vine"],
+  ["golden pothos (epipremnum aureum)", "스킨답서스", "Small glossy heart-shaped leaves on a thin trailing vine, often with yellow or white marbling, slightly uneven leaf halves"],
   ["satin pothos (scindapsus pictus)", "스킨답서스 픽투스", "Matte velvety heart-shaped leaves with silver spots"],
-  ["heartleaf philodendron", "필로덴드론 (하트잎)", "Thin soft heart-shaped vining leaves with a smooth round petiole"],
-  ["philodendron selloum or xanadu", "셀렘·제나두", "Large deeply lobed feathery-edged leaves growing from one crown"],
+  ["heartleaf philodendron", "필로덴드론 (하트잎)", "Small thin soft heart-shaped leaves with a long pointed tip on a thin trailing vine, never split"],
+  ["philodendron selloum or xanadu", "셀렘·제나두", "Leaves cut into many narrow wavy finger-like lobes along the whole edge, no enclosed holes, all growing from one crown"],
   ["philodendron birkin", "필로덴드론 버킨", "Dark green leaves with fine cream pinstripes"],
   ["pink princess philodendron", "핑크 프린세스", "Dark leaves with bright pink patches"],
   ["syngonium", "싱고니움", "Arrowhead-shaped leaves, green, white or pink"],
