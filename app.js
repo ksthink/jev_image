@@ -1,4 +1,4 @@
-import { PRESETS, buildRequest, judge } from "./jev.js?v=2";
+import { PRESETS, buildRequest, judge } from "./jev.js?v=3";
 
 const $ = (id) => document.getElementById(id);
 let mode = "animal";
@@ -45,7 +45,7 @@ function reset() {
   $("run").textContent = "판정하기";
   const key = $("key").value.trim();
   $("run").disabled = !image || !key;
-  say(!key ? "OpenRouter API 키를 넣어 주세요." : !image ? "사진을 골라 주세요." : "");
+  say(!key ? "Jev API 키를 넣어 주세요." : !image ? "사진을 골라 주세요." : "");
 }
 function addRow(name = "", desc = "") {
   const row = document.createElement("div");
@@ -122,7 +122,6 @@ async function run() {
     say(unsure ? `후보에 맞는 것이 없어 보입니다. 굳이 고르면 ${name}입니다.` : `Jev의 선택: ${name}`);
     const parts = [data.model, `${(data.ms / 1000).toFixed(2)}초`];
     if (data.tokens != null) parts.push(`입력 ${data.tokens.toLocaleString()}토큰`);
-    if (data.cost != null) parts.push(`$${data.cost.toFixed(6)}`);
     const sure = data.confidence == null ? "" : `, 선택 확신도 ${data.confidence.toFixed(2)}`;
     $("meta").textContent = `${parts.join(", ")}. 사진이 후보에 맞을 확률 ${(data.fits * 100).toFixed(1)}%${sure}.`;
   } catch (e) {

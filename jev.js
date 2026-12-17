@@ -1,6 +1,6 @@
-// Jev 공식 API는 브라우저 호출을 막으므로, 이를 허용하는 OpenRouter를 거친다.
-export const ENDPOINT = "https://openrouter.ai/api/alpha/decisions";
-export const MODEL = "typesafe/jev-1.16";
+// Jev API는 브라우저 호출을 막으므로 키를 저장하지 않는 중계 함수를 거친다.
+export const ENDPOINT = "https://smwdztojgizvnilzndyn.supabase.co/functions/v1/jev-image";
+export const MODEL = "jev-1.16.0";
 
 // [후보 이름(Jev에 전달), 화면 이름, 설명(Jev에 전달)]
 export const PRESETS = {
@@ -25,7 +25,7 @@ export function buildRequest(preset, options, image) {
   return {
     model: MODEL,
     state: { photo: "upload-photo-1" },
-    assets: { "upload-photo-1": { format: "jpg", data_base64: image } },
+    assets: { "upload-photo-1": { type: "image", format: "jpg", data_base64: image } },
     questions: {
       fits: { type: "noul", instructions: fits },
       pick: {
@@ -38,28 +38,30 @@ export function buildRequest(preset, options, image) {
 }
 
 function reason(status, detail) {
-  if (status === 401) return "API 키가 맞지 않습니다. OpenRouter 키인지 확인해 주세요.";
-  if (status === 402) return "OpenRouter 잔액이나 키의 사용 한도가 부족합니다.";
+  if (status === 401 || status === 403) return "Jev API 키가 맞지 않습니다. TypeSafe 콘솔에서 만든 키인지 확인해 주세요.";
+  if (status === 402) return "Jev 계정의 잔액이나 사용 한도가 부족합니다.";
   if (status === 429) return "요청이 몰려 있습니다. 잠시 뒤 다시 시도해 주세요.";
   return `Jev가 요청을 처리하지 못했습니다. (${status}${detail ? `: ${detail}` : ""})`;
 }
 
 export async function judge(key, body, fetcher = fetch) {
+  if (!/^[\x21-\x7e]{10,300}$/.test(key)) throw new Error("Jev API 키 형식이 아닙니다. 빠진 글자나 공백이 없는지 확인해 주세요.");
   const started = performance.now();
   let res;
   try {
     res = await fetcher(ENDPOINT, {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: { "x-jev-key": key, "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
   } catch {
-    throw new Error("OpenRouter에 연결하지 못했습니다. 인터넷 연결이나 광고 차단 설정을 확인해 주세요.");
+    throw new Error("판정 서버에 연결하지 못했습니다. 인터넷 연결이나 광고 차단 설정을 확인해 주세요.");
   }
   const data = await res.json().catch(() => null);
-  if (!res.ok || data?.error) {
-    const status = res.ok ? data.error.code : res.status;
-    throw new Error(reason(status, String(data?.error?.message ?? "").slice(0, 200)));
+  if (!res.ok) {
+    if (data?.relay) throw new Error(data.relay);
+    const detail = data?.detail ?? data?.error?.message ?? data?.error ?? "";
+    throw new Error(reason(res.status, (typeof detail === "string" ? detail : JSON.stringify(detail)).slice(0, 200)));
   }
   const { fits, pick } = data?.answers ?? {};
   if (fits?.type === "refusal" || pick?.type === "refusal") throw new Error("Jev가 이 사진의 판정을 거절했습니다.");
@@ -70,7 +72,6 @@ export async function judge(key, body, fetcher = fetch) {
     confidence: pick.confidence ?? null,
     results: Object.keys(body.questions.pick.criteria).map((id) => ({ id, p: pick.probabilities[id] ?? 0 })),
     tokens: data.usage?.input_tokens ?? null,
-    cost: data.usage?.cost ?? null,
     ms: performance.now() - started,
   };
 }
