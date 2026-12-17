@@ -14,7 +14,7 @@
 4. `config.js`의 `JEV_ENDPOINT`에 함수 주소를 적습니다.
 5. GitHub 레포 Settings > Pages에서 `main` 브랜치의 `/ (root)`를 선택합니다.
 
-다른 주소에서 열려면 시크릿 `JEV_IMAGE_ORIGINS`에 허용할 출처를 쉼표로 적습니다.
+기본으로 `blog.metaphr.dev`와 `ksthink.github.io`에서 온 요청만 받습니다. 다른 주소에서 열려면 시크릿 `JEV_IMAGE_ORIGINS`에 허용할 출처를 쉼표로 적습니다.
 
 ## 테스트
 

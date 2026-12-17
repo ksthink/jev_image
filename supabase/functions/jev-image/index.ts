@@ -13,7 +13,7 @@ async function hashIp(req: Request) {
 
 Deno.serve((req) =>
   handle(req, {
-    allowedOrigins: env("JEV_IMAGE_ORIGINS", "https://ksthink.github.io").split(","),
+    allowedOrigins: env("JEV_IMAGE_ORIGINS", "https://blog.metaphr.dev,http://blog.metaphr.dev,https://ksthink.github.io").split(","),
     model: env("JEV_IMAGE_MODEL", "jev-1.16.0"),
     async takeQuota(r) {
       const key = env("SUPABASE_SERVICE_ROLE_KEY");
