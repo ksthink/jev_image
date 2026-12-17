@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const src = readFileSync(new URL("../jev.js", import.meta.url));
 import { handle } from "../supabase/functions/jev-image/handler.ts";
 const KEY = "test-key-0000";
-const { PRESETS, HEALTH, CAUSES, buildRequest, buildPlantRequest, buildCauseRequest, judge, rank } = await import("data:text/javascript;base64," + src.toString("base64"));
+const { PRESETS, PLANTS, buildRequest, buildPlantRequest, buildCauseRequest, judge, rank } = await import("data:text/javascript;base64," + src.toString("base64"));
 
 const body = buildRequest("shiba-bread", PRESETS["shiba-bread"], "/9j/AAAA");
 const answer = { model: "m", usage: { input_tokens: 9, cost: 0.00001 }, answers: {
@@ -49,16 +49,21 @@ test("중계 함수", async () => {
     assert.equal(r.calls.length, 0);
   }
 });
-test("꽃 세 단계 요청", () => {
-  const photos = { flower: "/9j/A", leaf: "/9j/B", whole: "/9j/C" };
-  for (const req of [buildPlantRequest(photos), buildCauseRequest(photos, "rose"), buildPlantRequest({ flower: "/9j/A" }), buildCauseRequest({ flower: "/9j/A" }, null)]) {
-    const refs = Object.keys(req.assets);
-    for (const ref of refs) assert.equal(JSON.stringify(req).split(`"${ref}"`).length - 1, 2); // assets 키와 state에 한 번씩
-    assert.ok(!("flower_name" in req.state) || req.state.flower_name === "rose");
+for (const kind of Object.keys(PLANTS)) test(`${kind} 세 단계 요청`, () => {
+  const plant = PLANTS[kind];
+  const photos = { main: "/9j/A", detail: "/9j/B", whole: "/9j/C" };
+  for (const set of [photos, { main: "/9j/A" }]) {
+    for (const req of [buildPlantRequest(kind, set), buildCauseRequest(kind, set, "rose"), buildCauseRequest(kind, set, null)]) {
+      const refs = Object.keys(req.assets);
+      assert.equal(refs.length, Object.keys(set).length);
+      for (const ref of refs) assert.equal(JSON.stringify(req).split(`"${ref}"`).length - 1, 2); // assets 키와 state에 한 번씩
+    }
   }
-  assert.deepEqual(Object.keys(buildPlantRequest(photos).questions), ["fits", "pick", "health"]);
-  for (const list of [PRESETS.flower, HEALTH, CAUSES]) {
+  assert.deepEqual(Object.keys(buildPlantRequest(kind, photos).questions), ["fits", "pick", "health"]);
+  assert.ok(plant.fits.includes("`" + plant.parts.main[0] + "`"));
+  for (const list of [plant.options, plant.health, plant.causes]) {
     assert.ok(list.length <= 255 && new Set(list.map(([id]) => id)).size === list.length);
   }
-  assert.ok(CAUSES.every((c) => c.length === 4));
+  for (const id of ["problem", "unclear"]) assert.ok(plant.health.some((x) => x[0] === id));
+  assert.ok(plant.causes.every((c) => c.length === 4) && plant.causes.at(-1)[0] === "unclear");
 });

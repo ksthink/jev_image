@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gothic+A1:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header>
@@ -21,21 +21,21 @@
 
 <main>
   <section class="photo" aria-label="사진">
-    <label class="drop main" data-slot="flower">
+    <label class="drop main" data-slot="main">
       <input type="file" accept="image/*">
       <img alt="" hidden>
-      <span><strong id="mainTitle">꽃</strong><span id="mainHint">꽃이 크게 나온 사진</span></span>
+      <span><strong></strong><span class="hint"></span></span>
     </label>
     <div id="more" class="more">
-      <label class="drop" data-slot="leaf">
+      <label class="drop" data-slot="detail">
         <input type="file" accept="image/*">
         <img alt="" hidden>
-        <span><strong>잎</strong>이상한 부분을 가까이</span>
+        <span><strong></strong><span class="hint"></span></span>
       </label>
       <label class="drop" data-slot="whole">
         <input type="file" accept="image/*">
         <img alt="" hidden>
-        <span><strong>전체</strong>화분이나 흙까지</span>
+        <span><strong></strong><span class="hint"></span></span>
       </label>
     </div>
     <p class="note">사진은 판정을 위해 중계 서버를 거쳐 Jev(미국 TypeSafe)로 전송되며 이 사이트에는 저장되지 않습니다. 사람 얼굴이나 개인정보가 담긴 사진은 올리지 마세요.</p>
@@ -50,14 +50,15 @@
 
     <div class="modes" role="group" aria-label="분류 종류">
       <button type="button" data-mode="flower" aria-pressed="true">꽃</button>
+      <button type="button" data-mode="foliage" aria-pressed="false">관엽식물</button>
       <button type="button" data-mode="animal" aria-pressed="false">동물</button>
       <button type="button" data-mode="pair" aria-pressed="false">닮은꼴</button>
       <button type="button" data-mode="custom" aria-pressed="false">직접 만들기</button>
     </div>
 
-    <div id="flowerBox" class="setup">
-      <p>같은 식물의 꽃, 잎, 전체 모습을 올리면 꽃 이름과 건강 상태를 봅니다. 이상이 있으면 의심되는 원인까지 찾습니다.</p>
-      <details><summary>구분할 수 있는 꽃 <span id="flowerCount"></span>종 보기</summary><p id="flowerNames"></p></details>
+    <div id="plantBox" class="setup">
+      <p id="plantIntro"></p>
+      <details><summary id="plantSummary"></summary><p id="plantNames"></p></details>
     </div>
 
     <div id="pairBox" class="setup" hidden>
@@ -82,6 +83,6 @@
     <p id="meta" class="note"></p>
   </section>
 </main>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

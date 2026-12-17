@@ -1,8 +1,8 @@
-import { PRESETS, HEALTH, CAUSES, buildRequest, buildPlantRequest, buildCauseRequest, judge, rank } from "./jev.js?v=5";
+import { PRESETS, PLANTS, buildRequest, buildPlantRequest, buildCauseRequest, judge, rank } from "./jev.js?v=6";
 
 const $ = (id) => document.getElementById(id);
 const slots = [...document.querySelectorAll(".drop")];
-const photos = {}; // flower, leaf, whole. 다른 탭은 flower 자리의 사진 한 장만 쓴다.
+const photos = {}; // main, detail, whole. 식물이 아닌 탭은 main 자리의 사진 한 장만 쓴다.
 let mode = "flower";
 let turn = 0; // 사진이나 후보가 바뀌면 이전 응답을 버린다.
 
@@ -50,19 +50,19 @@ function stage(title, items, note, unsure) {
 }
 function reset() {
   turn++;
-  const plant = mode === "flower";
-  $("words").hidden = plant;
+  const plant = PLANTS[mode];
+  $("words").hidden = !!plant;
   $("stages").hidden = !plant;
   $("stages").replaceChildren();
   if (!plant) fill($("words"), labels().map(([, name]) => ({ name })));
   $("meta").textContent = "";
   $("run").textContent = "판정하기";
   const key = $("key").value.trim();
-  $("run").disabled = !photos.flower || !key;
-  const missing = [["leaf", "잎"], ["whole", "전체"]].filter(([id]) => !photos[id]).map(([, name]) => name);
+  $("run").disabled = !photos.main || !key;
+  const missing = plant ? ["detail", "whole"].filter((id) => !photos[id]).map((id) => plant.parts[id][1]) : [];
   say(!key ? "Jev API 키를 넣어 주세요."
-    : !photos.flower ? (plant ? "꽃 사진을 먼저 넣어 주세요." : "사진을 골라 주세요.")
-    : plant && missing.length ? `${missing.join(", ")} 사진까지 넣으면 건강 상태를 더 잘 볼 수 있습니다.` : "");
+    : !photos.main ? (plant ? `${plant.parts.main[1]} 사진을 먼저 넣어 주세요.` : "사진을 골라 주세요.")
+    : missing.length ? `${missing.join(", ")} 사진까지 넣으면 건강 상태를 더 잘 볼 수 있습니다.` : "");
 }
 function addRow(name = "", desc = "") {
   const row = document.createElement("div");
@@ -128,7 +128,7 @@ async function pick(slot, file) {
 }
 // 붙여넣거나 칸 밖에 놓은 사진은 비어 있는 첫 칸에 넣는다.
 function freeSlot() {
-  if (mode !== "flower") return slots[0];
+  if (!PLANTS[mode]) return slots[0];
   return slots.find((s) => !photos[s.dataset.slot]) ?? slots[0];
 }
 
@@ -136,19 +136,21 @@ const seconds = (ms) => `${(ms / 1000).toFixed(2)}초`;
 const tokens = (n) => (n == null ? "" : `, 입력 ${n.toLocaleString()}토큰`);
 
 async function runPlant(key, current) {
+  const kind = mode;
+  const plant = PLANTS[kind];
   const sent = { ...photos };
-  const first = await judge(key, buildPlantRequest(sent));
+  const first = await judge(key, buildPlantRequest(kind, sent));
   if (!current()) return;
-  const { fits, pick: flower, health } = first.answers;
-  const names = rank(flower, PRESETS.flower);
+  const { fits, pick: species, health } = first.answers;
+  const names = rank(species, plant.options);
   const meta = (calls, ms, n) => ($("meta").textContent = `${first.model}, Jev 호출 ${calls}번, ${seconds(ms)}${tokens(n)}.`);
   meta(1, first.ms, first.tokens);
   if (fits.noul < 0.5) {
-    stage("1차 꽃 이름", names.slice(0, 3), "", true);
-    return say("꽃 사진이 아닌 것 같아 여기서 멈췄습니다. 꽃이 크게 나온 사진으로 바꿔 보세요.");
+    stage(`1차 ${plant.noun} 이름`, names.slice(0, 3), "", true);
+    return say(`${plant.noun} 사진이 아닌 것 같아 여기서 멈췄습니다. ${plant.parts.main[1]} 칸의 사진을 바꿔 보세요.`);
   }
-  stage("1차 꽃 이름", names.slice(0, 3));
-  const states = rank(health, HEALTH);
+  stage(`1차 ${plant.noun} 이름`, names.slice(0, 3));
+  const states = rank(health, plant.health);
   stage("2차 건강 상태", states);
   const problem = states.find((s) => s.id === "problem").p;
   if (states[0].id !== "problem" && problem < 0.35) {
@@ -157,11 +159,11 @@ async function runPlant(key, current) {
       : `${names[0].name}, ${states[0].name}`);
   }
   say("이상 증상이 의심되어 원인을 찾는 중입니다.");
-  // 꽃 이름이 불확실하면 원인 판정에 넘기지 않는다.
-  const known = names[0].p >= 0.6 && names[0].id !== "other flower" ? names[0].id : null;
-  const second = await judge(key, buildCauseRequest(sent, known));
+  // 이름이 불확실하면 원인 판정에 넘기지 않는다.
+  const known = names[0].p >= 0.6 && names[0].id !== plant.options.at(-1)[0] ? names[0].id : null;
+  const second = await judge(key, buildCauseRequest(kind, sent, known));
   if (!current()) return;
-  const causes = rank(second.answers.cause, CAUSES);
+  const causes = rank(second.answers.cause, plant.causes);
   stage("3차 의심되는 원인", causes.slice(0, 3), causes[0].tip);
   const note = document.createElement("p");
   note.className = "note";
@@ -172,7 +174,7 @@ async function runPlant(key, current) {
 }
 async function runSingle(key, current) {
   const options = labels();
-  const data = await judge(key, buildRequest(preset(), options, photos.flower));
+  const data = await judge(key, buildRequest(preset(), options, photos.main));
   if (!current()) return;
   const { fits, pick: answer } = data.answers;
   const unsure = fits.noul < 0.5;
@@ -194,7 +196,7 @@ async function run() {
   $("run").textContent = "판정 중";
   say("");
   try {
-    await (mode === "flower" ? runPlant : runSingle)($("key").value.trim(), current);
+    await (PLANTS[mode] ? runPlant : runSingle)($("key").value.trim(), current);
   } catch (e) {
     if (current()) say(e.message, true);
   } finally {
@@ -207,12 +209,22 @@ async function run() {
 
 function setMode(next) {
   mode = next;
-  const plant = mode === "flower";
+  const plant = PLANTS[mode];
   document.querySelectorAll(".modes button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === mode));
-  $("flowerBox").hidden = !plant;
+  $("plantBox").hidden = !plant;
   $("more").hidden = !plant;
-  $("mainTitle").textContent = plant ? "꽃" : "사진 고르기";
-  $("mainHint").textContent = plant ? "꽃이 크게 나온 사진" : "끌어다 놓거나 붙여넣어도 됩니다";
+  for (const slot of slots) {
+    const [, title, hint] = plant ? plant.parts[slot.dataset.slot] : ["", "사진 고르기", "끌어다 놓거나 붙여넣어도 됩니다"];
+    slot.querySelector("strong").textContent = title;
+    slot.querySelector(".hint").textContent = hint;
+  }
+  if (plant) {
+    const names = plant.options.slice(0, -1).map(([, name]) => name);
+    const parts = Object.values(plant.parts).map(([, title]) => title).join(", ");
+    $("plantIntro").textContent = `같은 식물의 사진 세 장(${parts})을 올리면 이름과 건강 상태를 봅니다. 이상이 있으면 의심되는 원인까지 찾습니다.`;
+    $("plantSummary").textContent = `구분할 수 있는 ${plant.noun} ${names.length}종 보기`;
+    $("plantNames").textContent = names.join(", ");
+  }
   $("pairBox").hidden = mode !== "pair";
   $("customBox").hidden = mode !== "custom";
   reset();
@@ -235,9 +247,6 @@ addEventListener("dragover", (e) => { e.preventDefault(); clearOver(); target(e)
 addEventListener("dragleave", (e) => { if (!e.relatedTarget) clearOver(); });
 addEventListener("drop", (e) => { e.preventDefault(); clearOver(); pick(target(e), e.dataTransfer.files[0]); });
 
-const flowers = PRESETS.flower.slice(0, -1).map(([, name]) => name);
-$("flowerCount").textContent = flowers.length;
-$("flowerNames").textContent = flowers.join(", ");
 addRow("책 표지", "책의 앞표지를 찍거나 스캔한 이미지");
 addRow("영화 포스터", "영화 홍보용 포스터");
 addRow("화면 캡처", "컴퓨터나 휴대폰 화면을 캡처한 이미지");
